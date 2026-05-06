@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cycling Lab Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg:           #FFFFFF;
+    --surface:      #FAFAFA;
+    --surface2:     #F4F4F4;
+    --border:       #E8E8E8;
+    --border2:     #D0D0D0;
+    --text:        #111111;
+    --muted:       #555555;
+    --dim:         #999999;
+    --accent:      #F5E100;
+    --accent-dark: #C8B800;
+    --accent-soft: rgba(245,225,0,0.15);
+    --accent2:     #16A34A;
+    --accent2-soft:rgba(22,163,74,0.10);
+    --accent3:     #2563EB;
+    --accent3-soft:rgba(37,99,235,0.10);
+    --blue:        #2563EB;
+    --blue-soft:   rgba(37,99,235,0.10);
+    --blue-mid:    rgba(37,99,235,0.25);
+    --green:       #16A34A;
+    --orange:      #F97316;
+    --red:         #EF4444;
+    --font: 'Inter', sans-serif;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body.bg-pwr { background: #F8F9FC; }
+
+  /* ── Header ─────────────────────────────────────────────────────── */
+  header {
+    padding: 0 2rem;
+    background: #0D0D0D;
+    border-bottom: 1px solid #222;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .header-app-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Toggle (segmented control) ────────────────────────────────── */
+  .header-toggle {
+    display: inline-flex;
+    background: rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .toggle-btn {
+    padding: 7px 18px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #b0b0b0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: color 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+
+  .toggle-btn:hover { color: #fff; }
+
+  .toggle-btn.active {
+    color: #111;
+    background: var(--accent);
+  }
+
+  .header-spacer { width: 100px; flex-shrink: 0; }
+
+  /* ── Panel system ──────────────────────────────────────────────── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── Layout (GPX & Perf) ───────────────────────────────────────── */
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    min-height: calc(100vh - 64px);
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    background: var(--surface);
+  }
+
+  .main {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 0.75rem;
+  }
+
+  /* ── Upload zone ───────────────────────────────────────────────── */
+  .upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--radius);
+    padding: 2rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+    background: #fff;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent-dark);
+    background: var(--accent-soft);
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    width: 36px;
+    height: 36px;
+    margin: 0 auto 0.75rem;
+    border: 1.5px solid var(--border2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    font-size: 18px;
+    background: var(--accent);
+  }
+
+  .upload-zone .upload-title {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .upload-zone .upload-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .upload-zone.loaded {
+    border-color: var(--accent-dark);
+    background: var(--accent-soft);
+  }
+
+  .upload-zone.loaded .upload-title { color: #111; }
+
+  /* compact upload zone (perf segment) */
+  .panel-perf .upload-zone { padding: 1.4rem 1rem; }
+  .panel-perf .upload-icon { width: 30px; height: 30px; margin-bottom: 0.5rem; font-size: 15px; border-radius: 7px; }
+  .panel-perf .upload-zone .upload-title { font-size: 12px; margin-bottom: 2px; }
+  .panel-perf .upload-zone .upload-sub { font-size: 10px; }
+
+  .upload-optional {
+    font-size: 10px; color: var(--dim); text-align: center; margin-top: 0.4rem; font-style: italic;
+  }
+
+  /* ── Sliders ───────────────────────────────────────────────────── */
+  .slider-group { display: flex; flex-direction: column; gap: 10px; }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .slider-row label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    display: block;
+    font-weight: 500;
+  }
+
+  .slider-val {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+    min-width: 52px;
+    text-align: right;
+    padding-top: 16px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 3px;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 2px solid #111;
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* ── GPX stats pills ───────────────────────────────────────────── */
+  .gpx-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .stat-pill {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+  }
+
+  .stat-pill .sp-label { font-size: 10px; color: var(--muted); margin-bottom: 2px; font-weight: 500; }
+  .stat-pill .sp-val { font-weight: 800; font-size: 15px; color: var(--text); }
+  .stat-pill .sp-unit { font-size: 10px; color: var(--muted); margin-left: 2px; }
+
+  /* ── Results grid (GPX & Perf) ─────────────────────────────────── */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .result-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+    transition: border-color 0.2s;
+  }
+
+  .result-card.primary {
+    background: var(--accent);
+    border-color: var(--accent-dark);
+  }
+  .result-card .rc-label { font-size: 10px; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600; }
+  .result-card.primary .rc-label { color: rgba(0,0,0,0.5); }
+  .result-card .rc-val {
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .result-card.primary .rc-val { color: #111; }
+  .result-card .rc-unit { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .result-card.primary .rc-unit { color: rgba(0,0,0,0.45); }
+
+  /* ── Phase bars (GPX) ──────────────────────────────────────────── */
+  .phase-section {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+  }
+  .phase-bars { display: flex; flex-direction: column; gap: 10px; margin-top: 0.75rem; }
+  .phase-row {
+    display: grid;
+    grid-template-columns: 72px 1fr 60px 52px;
+    align-items: center;
+    gap: 10px;
+  }
+  .phase-name { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .phase-track {
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .phase-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .phase-fill.up   { background: var(--accent3); }
+  .phase-fill.flat { background: var(--accent2); }
+  .phase-fill.down { background: #111; }
+  .phase-kj  { font-size: 11px; color: var(--text); text-align: right; font-weight: 600; }
+  .phase-dur { font-size: 11px; color: var(--muted); text-align: right; }
+
+  /* ── Effort breakdown (GPX & Perf) ─────────────────────────────── */
+  .breakdown-section {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+  }
+  .breakdown-bars { display: flex; flex-direction: column; gap: 10px; margin-top: 0.75rem; }
+  .breakdown-row {
+    display: grid;
+    grid-template-columns: 100px 1fr 80px;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-perf .breakdown-row { grid-template-columns: 120px 1fr 80px; }
+  .b-name { font-size: 11px; color: var(--muted); font-weight: 500; }
+  .b-track {
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .b-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+  .b-fill.grav { background: var(--accent2); }
+  .b-fill.aero { background: var(--accent3); }
+  .b-fill.roll { background: #111; }
+  .b-kj { font-size: 11px; color: var(--text); text-align: right; font-weight: 600; }
+
+  /* ── Profile chart (GPX) ───────────────────────────────────────── */
+  .chart-section {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+  }
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 180px;
+    margin-top: 0.75rem;
+  }
+
+  /* ── Empty state ───────────────────────────────────────────────── */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    color: var(--muted);
+    gap: 0.5rem;
+    text-align: center;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .empty-state .es-icon {
+    font-size: 32px;
+    opacity: 0.2;
+    margin-bottom: 0.5rem;
+  }
+  .empty-state p { font-size: 12px; }
+  .panel-perf .empty-state { height: 280px; }
+
+  /* ── Hypotheses ────────────────────────────────────────────────── */
+  .hypo {
+    font-size: 11px;
+    color: var(--dim);
+    line-height: 1.7;
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+    margin-top: auto;
+  }
+  .panel-perf .hypo { font-size: 10px; }
+
+  /* ── Number inputs (sidebar) ───────────────────────────────────── */
+  .num-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .num-field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+  .num-wrap { position: relative; }
+  .num-wrap input {
+    width: 100%; padding: 7px 28px 7px 10px;
+    border: 1.5px solid var(--border2); border-radius: 7px;
+    font-family: var(--font); font-size: 13px; font-weight: 700;
+    color: var(--text); background: #fff; outline: none;
+    transition: border-color 0.15s; -moz-appearance: textfield;
+  }
+  .num-wrap input::-webkit-inner-spin-button,
+  .num-wrap input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .num-wrap input:focus { border-color: var(--accent-dark); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .num-unit {
+    position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; font-weight: 700; color: var(--dim); pointer-events: none;
+  }
+
+  /* ── Compact records (sidebar) ─────────────────────────────────── */
+  .rec-mini {
+    background: #fff; border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 9px; margin-bottom: 6px;
+  }
+  .rec-mini-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 5px;
+  }
+  .rec-mini-name { font-size: 11px; font-weight: 700; color: var(--text); }
+  .rec-mini-range {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.04em;
+    background: var(--accent3-soft); color: var(--accent3);
+    padding: 2px 7px; border-radius: 100px;
+  }
+  .rec-mini-fields {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .rec-mini-inp {
+    position: relative;
+  }
+  .rec-mini-inp input {
+    width: 100%; padding: 5px 28px 5px 7px;
+    border: 1px solid var(--border2); border-radius: 6px;
+    font-family: var(--font); font-size: 12px; font-weight: 700;
+    color: var(--text); background: #fff; outline: none;
+    transition: border-color 0.15s; -moz-appearance: textfield;
+  }
+  .rec-mini-inp input::-webkit-inner-spin-button,
+  .rec-mini-inp input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .rec-mini-inp input:focus { border-color: var(--accent-dark); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .rec-mini-inp input.inp-error { border-color: var(--red); }
+  .rec-mini-inp input.inp-ok { border-color: var(--green); }
+  .ru {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    font-size: 9px; font-weight: 700; color: var(--dim); pointer-events: none;
+  }
+  .rec-mini-err {
+    font-size: 10px; color: var(--red); margin-top: 4px; min-height: 0; line-height: 1.3;
+  }
+  .rec-mini-err:empty { display: none; }
+
+  /* ── Indice E badge ────────────────────────────────────────────── */
+  .e-badge {
+    background: #111; color: #fff; border-radius: 8px;
+    padding: 8px 11px; margin-top: 8px;
+  }
+  .e-badge-row {
+    display: flex; align-items: center; gap: 8px; font-size: 11px;
+    line-height: 1.5;
+  }
+  .e-badge-row + .e-badge-row { margin-top: 2px; }
+  .e-badge-label {
+    font-size: 9px; font-weight: 800; letter-spacing: 0.08em;
+    text-transform: uppercase; color: rgba(255,255,255,0.4);
+    flex-shrink: 0; width: 38px;
+  }
+  .e-badge-val { font-weight: 900; color: #fff; }
+  .e-badge-prof {
+    margin-left: auto; font-size: 10px; font-weight: 700;
+    background: var(--accent); color: #111; padding: 1px 8px; border-radius: 100px;
+  }
+  .e-badge-unit { font-size: 10px; color: rgba(255,255,255,0.5); margin-left: auto; }
+
+  /* ── Strategy slider help ──────────────────────────────────────── */
+  .strategy-help {
+    font-size: 10px; color: var(--dim); line-height: 1.5; margin-top: 6px;
+  }
+
+  /* ── Tag pill ──────────────────────────────────────────────────── */
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: var(--accent);
+    color: #111;
+    margin-left: 8px;
+    vertical-align: middle;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* ── Road condition toggle (Perf) ──────────────────────────────── */
+  .road-toggle { display: flex; gap: 5px; margin-top: 0.4rem; }
+  .road-btn {
+    flex: 1; padding: 7px 4px; border-radius: 7px; border: 1.5px solid var(--border2);
+    background: #fff; font-size: 10px; font-weight: 700; color: var(--muted);
+    cursor: pointer; text-align: center; transition: all 0.15s; line-height: 1.3;
+    font-family: var(--font);
+  }
+  .road-btn:hover { border-color: var(--accent-dark); color: var(--text); background: var(--accent-soft); }
+  .road-btn.active { background: var(--accent); border-color: var(--accent-dark); color: #111; }
+
+  /* ── Segment stats (Perf) ──────────────────────────────────────── */
+  .seg-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .stat-card {
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px;
+  }
+  .stat-card .sc-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; font-weight: 500; }
+  .stat-card .sc-val { font-size: 20px; font-weight: 900; color: var(--text); line-height: 1; letter-spacing: -0.02em; }
+  .stat-card .sc-unit { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+  /* ── Puissance Lim panel ───────────────────────────────────────── */
+  .panel-pwr .page { max-width: 1280px; margin: 0 auto; padding: 0 1.5rem 3rem; background: #F8F9FC; min-height: calc(100vh - 64px); }
+  .panel-pwr .three-col { display: grid; grid-template-columns: 320px 1fr 280px; gap: 1.25rem; padding: 1.5rem 0 1rem; align-items: start; }
+  @media (max-width: 960px) { .panel-pwr .three-col { grid-template-columns: 1fr; } }
+
+  .panel-pwr .col-title { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin-bottom: 0.75rem; }
+
+  .panel-pwr .card { background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem; }
+  .panel-pwr .card + .card { margin-top: 0.75rem; }
+
+  .panel-pwr .record-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; }
+  .panel-pwr .record-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .panel-pwr .record-range { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; background: var(--blue-soft); color: var(--blue); padding: 3px 9px; border-radius: 100px; }
+  .panel-pwr .record-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .panel-pwr .inp-group label { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 5px; }
+  .panel-pwr .inp-wrap { position: relative; }
+  .panel-pwr .inp-wrap input { width: 100%; padding: 8px 32px 8px 10px; border: 1.5px solid var(--border2); border-radius: 8px; font-family: var(--font); font-size: 14px; font-weight: 700; color: var(--text); background: #fff; outline: none; transition: border-color 0.15s; -moz-appearance: textfield; }
+  .panel-pwr .inp-wrap input::-webkit-inner-spin-button, .panel-pwr .inp-wrap input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .panel-pwr .inp-wrap input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .panel-pwr .inp-wrap input.inp-error { border-color: var(--red); }
+  .panel-pwr .inp-wrap input.inp-ok { border-color: var(--green); }
+  .panel-pwr .inp-unit { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-size: 10px; font-weight: 700; color: var(--dim); pointer-events: none; }
+  .panel-pwr .record-err { font-size: 10px; color: var(--red); margin-top: 6px; min-height: 14px; line-height: 1.4; }
+
+  .panel-pwr .e-card { background: var(--blue); border-color: transparent; padding: 1.25rem 1.5rem; }
+  .panel-pwr .e-label { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.55); margin-bottom: 0.5rem; }
+  .panel-pwr .e-value { font-size: 52px; font-weight: 900; color: #fff; letter-spacing: -0.04em; line-height: 1; }
+  .panel-pwr .e-profile { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.15); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 100px; margin-top: 10px; }
+  .panel-pwr .e-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+
+  .panel-pwr .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .panel-pwr .mini-card { background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem 1rem; }
+  .panel-pwr .mc-label { font-size: 10px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .panel-pwr .mc-val { font-size: 22px; font-weight: 900; color: var(--text); letter-spacing: -0.02em; line-height: 1; }
+  .panel-pwr .mc-unit { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .panel-pwr .mc-note { font-size: 10px; margin-top: 4px; font-weight: 600; }
+  .panel-pwr .mc-note.good { color: var(--green); }
+  .panel-pwr .mc-note.warn { color: var(--orange); }
+  .panel-pwr .mc-note.bad  { color: var(--red); }
+
+  .panel-pwr .residuals-list { display: flex; flex-direction: column; gap: 7px; margin-top: 0.75rem; }
+  .panel-pwr .res-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+  .panel-pwr .res-name { color: var(--muted); font-weight: 500; }
+  .panel-pwr .res-val { font-weight: 700; display: flex; align-items: center; gap: 4px; }
+  .panel-pwr .res-val.good { color: var(--green); }
+  .panel-pwr .res-val.warn { color: var(--orange); }
+
+  .panel-pwr .placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 160px; color: var(--dim); text-align: center; gap: 6px; }
+  .panel-pwr .placeholder .ph-icon { font-size: 28px; opacity: 0.25; }
+  .panel-pwr .placeholder p { font-size: 11px; }
+
+  .panel-pwr .calc-section { display: flex; flex-direction: column; gap: 0; }
+  .panel-pwr .calc-section .card { border-radius: 0; border-bottom: none; }
+  .panel-pwr .calc-section .card:first-child { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .panel-pwr .calc-section .card:last-child  { border-radius: 0 0 var(--radius-lg) var(--radius-lg); border-bottom: 1px solid var(--border); }
+  .panel-pwr .calc-mode-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); margin-bottom: 0.75rem; }
+  .panel-pwr .calc-row { display: flex; align-items: center; gap: 8px; }
+  .panel-pwr .calc-inp { flex: 1; padding: 8px 10px; border: 1.5px solid var(--border2); border-radius: 8px; font-family: var(--font); font-size: 13px; font-weight: 700; color: var(--text); background: #fff; outline: none; transition: border-color 0.15s; }
+  .panel-pwr .calc-inp:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .panel-pwr .calc-unit-badge { font-size: 10px; font-weight: 700; color: var(--dim); white-space: nowrap; }
+  .panel-pwr .calc-result { margin-top: 0.75rem; padding: 0.6rem 0.85rem; background: #F8F9FC; border-radius: 8px; border: 1px solid var(--border); }
+  .panel-pwr .calc-result-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin-bottom: 2px; }
+  .panel-pwr .calc-result-val { font-size: 24px; font-weight: 900; color: var(--blue); letter-spacing: -0.02em; line-height: 1; }
+  .panel-pwr .calc-result-unit { font-size: 10px; color: var(--muted); margin-top: 1px; }
+  .panel-pwr .calc-tte-pct { margin-top: 0.5rem; padding: 0.5rem 0.85rem; background: var(--blue-soft); border-radius: 8px; border: 1px solid var(--blue-mid); }
+  .panel-pwr .tte-pct-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--blue); margin-bottom: 1px; }
+  .panel-pwr .tte-pct-val { font-size: 20px; font-weight: 900; color: var(--blue); }
+
+  .panel-pwr .chart-card { background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-top: 0; }
+  .panel-pwr .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .panel-pwr .chart-title { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .panel-pwr .chart-legend { display: flex; gap: 1.25rem; align-items: center; }
+  .panel-pwr .legend-item { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; color: var(--muted); }
+  .panel-pwr .legend-line { width: 18px; height: 3px; background: var(--blue); border-radius: 2px; }
+  .panel-pwr .legend-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
+  .panel-pwr .pwr-chart-wrap { position: relative; width: 100%; height: 260px; }
+  .panel-pwr .pwr-chart-empty { display: flex; align-items: center; justify-content: center; height: 260px; color: var(--dim); font-size: 12px; border: 1.5px dashed var(--border2); border-radius: var(--radius); }
+
+  .panel-pwr .global-warn { background: #FFF7ED; border: 1px solid #FED7AA; border-radius: var(--radius); padding: 8px 14px; font-size: 11px; color: #92400E; font-weight: 600; margin-bottom: 0.75rem; display: none; }
+  .panel-pwr .global-warn.show { display: flex; align-items: center; gap: 6px; }
+
+  /* ── Responsive ────────────────────────────────────────────────── */
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    .results-grid { grid-template-columns: repeat(2, 1fr); }
+    .header-toggle { padding: 2px; }
+    .toggle-btn { padding: 6px 10px; font-size: 12px; }
+    .header-spacer { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="header-left" href="#">
+    <svg width="24" height="22" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="13" width="5" height="9" rx="1.5" fill="#22C55E"/>
+      <rect x="6.5" y="7" width="5" height="15" rx="1.5" fill="#F5E100"/>
+      <rect x="13" y="10" width="5" height="12" rx="1.5" fill="#3B82F6"/>
+      <rect x="19.5" y="2" width="4.5" height="20" rx="1.5" fill="#EF4444"/>
+    </svg>
+    <span class="header-app-name">Cycling Lab Calculator</span>
+  </a>
+
+  <nav class="header-toggle" id="panel-toggle">
+    <button type="button" class="toggle-btn active" data-panel="gpx">Calculateur GPX</button>
+    <button type="button" class="toggle-btn"        data-panel="perf">Perf segment</button>
+    <button type="button" class="toggle-btn"        data-panel="pwr">Puissance Lim</button>
+  </nav>
+
+  <div class="header-spacer"></div>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════════════
+     PANEL : Calculateur GPX
+     ════════════════════════════════════════════════════════════════════ -->
+<div class="panel panel-gpx active" id="panel-gpx">
+<div class="layout">
+
+  <aside class="sidebar">
+
+    <div>
+      <div class="section-label">Fichier GPX</div>
+      <div class="upload-zone" id="dropzone">
+        <input type="file" id="gpx-input" accept=".gpx">
+        <div class="upload-icon">↑</div>
+        <div class="upload-title" id="upload-title">Déposer le fichier GPX</div>
+        <div class="upload-sub" id="upload-sub">ou cliquer pour parcourir</div>
+      </div>
+    </div>
+
+    <div id="gpx-stats-section" style="display:none;">
+      <div class="section-label">Données du parcours</div>
+      <div class="gpx-stats">
+        <div class="stat-pill"><div class="sp-label">Distance</div><div><span class="sp-val" id="stat-dist">—</span><span class="sp-unit">km</span></div></div>
+        <div class="stat-pill"><div class="sp-label">Dénivelé +</div><div><span class="sp-val" id="stat-dplus">—</span><span class="sp-unit">m</span></div></div>
+        <div class="stat-pill"><div class="sp-label">Dénivelé −</div><div><span class="sp-val" id="stat-dminus">—</span><span class="sp-unit">m</span></div></div>
+        <div class="stat-pill"><div class="sp-label">Alt. max</div><div><span class="sp-val" id="stat-altmax">—</span><span class="sp-unit">m</span></div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Cycliste</div>
+      <div class="num-grid">
+        <div class="num-field">
+          <label>Poids corps</label>
+          <div class="num-wrap">
+            <input type="number" id="w-body" value="70" min="35" max="140" step="0.5">
+            <span class="num-unit">kg</span>
+          </div>
+        </div>
+        <div class="num-field">
+          <label>Vélo + équipement</label>
+          <div class="num-wrap">
+            <input type="number" id="w-bike" value="8" min="3" max="25" step="0.1">
+            <span class="num-unit">kg</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Rentre tes records de puissance</div>
+      <div class="rec-mini" id="rec-mini-1">
+        <div class="rec-mini-head">
+          <span class="rec-mini-name">Court</span>
+          <span class="rec-mini-range">3 – 7 min</span>
+        </div>
+        <div class="rec-mini-fields">
+          <div class="rec-mini-inp"><input type="number" id="g-p1" placeholder="380" min="50" max="2000" step="1"><span class="ru">W</span></div>
+          <div class="rec-mini-inp"><input type="text"   id="g-t1" placeholder="5:00"><span class="ru">min</span></div>
+        </div>
+        <div class="rec-mini-err" id="g-err1"></div>
+      </div>
+      <div class="rec-mini" id="rec-mini-2">
+        <div class="rec-mini-head">
+          <span class="rec-mini-name">Intermédiaire</span>
+          <span class="rec-mini-range">20 – 30 min</span>
+        </div>
+        <div class="rec-mini-fields">
+          <div class="rec-mini-inp"><input type="number" id="g-p2" placeholder="295" min="50" max="2000" step="1"><span class="ru">W</span></div>
+          <div class="rec-mini-inp"><input type="text"   id="g-t2" placeholder="20:00"><span class="ru">min</span></div>
+        </div>
+        <div class="rec-mini-err" id="g-err2"></div>
+      </div>
+      <div class="rec-mini" id="rec-mini-3">
+        <div class="rec-mini-head">
+          <span class="rec-mini-name">Long</span>
+          <span class="rec-mini-range">≥ 60 min</span>
+        </div>
+        <div class="rec-mini-fields">
+          <div class="rec-mini-inp"><input type="number" id="g-p3" placeholder="265" min="50" max="2000" step="1"><span class="ru">W</span></div>
+          <div class="rec-mini-inp"><input type="text"   id="g-t3" placeholder="1:00:00"><span class="ru">hh:mm</span></div>
+        </div>
+        <div class="rec-mini-err" id="g-err3"></div>
+      </div>
+
+      <div class="rec-mini-err" id="g-err-mono"></div>
+
+      <div class="e-badge" id="g-e-badge" style="display:none;">
+        <div class="e-badge-row">
+          <span class="e-badge-label">Indice E</span>
+          <span class="e-badge-val" id="g-e-val">—</span>
+          <span class="e-badge-prof" id="g-e-prof">—</span>
+        </div>
+        <div class="e-badge-row">
+          <span class="e-badge-label">P60</span>
+          <span class="e-badge-val" id="g-p60">—</span>
+          <span class="e-badge-unit">watts</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Stratégie de course</div>
+      <div class="slider-group">
+        <div class="slider-row">
+          <div>
+            <label>Ratio P montée / P plat</label>
+            <input type="range" min="1.00" max="1.70" value="1.20" step="0.05" id="ratio-up-flat">
+          </div>
+          <div class="slider-val" id="ratio-out">1,20×</div>
+        </div>
+        <div class="slider-row">
+          <div>
+            <label>Vitesse maxi en descente</label>
+            <input type="range" min="30" max="80" value="55" step="1" id="v-down-max">
+          </div>
+          <div class="slider-val" id="v-down-out">55 km/h</div>
+        </div>
+      </div>
+      <div class="strategy-help">
+        Ratio élevé = pousse en montée, lève le pied au plat.<br>
+        Vitesse descente = aisance technique du pilote (vitesse plafond avant freinage).
+      </div>
+    </div>
+
+    <div class="hypo">
+      Modèle : Power Law de Riegel — P(T) = S·T^(E−1)<br>
+      CdA = 0,35 m² · Cr = 0,004 · ρ = 1,2 kg/m³ · rendement = 23%<br>
+      Descente : 0 W, vitesse = min(terminale, plafond pilote)
+    </div>
+
+  </aside>
+
+  <main class="main" id="main-content">
+
+    <div class="empty-state" id="empty-state">
+      <div class="es-icon">◎</div>
+      <p id="empty-state-msg">Chargez un fichier GPX pour commencer l'analyse</p>
+      <p id="empty-state-sub" style="font-size:11px; margin-top:4px;">Le calcul sera effectué segment par segment</p>
+    </div>
+
+    <div id="results" style="display:none;">
+
+      <div class="results-grid">
+        <div class="result-card primary">
+          <div class="rc-label">Travail mécanique</div>
+          <div class="rc-val" id="res-kj">—</div>
+          <div class="rc-unit">kilojoules</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Dépense métabolique</div>
+          <div class="rc-val" id="res-kcal">—</div>
+          <div class="rc-unit">kilocalories</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Durée estimée</div>
+          <div class="rc-val" id="res-dur">—</div>
+          <div class="rc-unit">hh:mm</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Puissance moyenne globale</div>
+          <div class="rc-val" id="res-w">—</div>
+          <div class="rc-unit">watts · descente = 0 W</div>
+        </div>
+        <div class="result-card" style="border-left: 3px solid var(--accent3);">
+          <div class="rc-label">Puissance montée</div>
+          <div class="rc-val" id="res-w-up" style="color: var(--accent3);">—</div>
+          <div class="rc-unit">watts</div>
+        </div>
+        <div class="result-card" style="border-left: 3px solid var(--accent2);">
+          <div class="rc-label">Puissance plat</div>
+          <div class="rc-val" id="res-w-flat" style="color: var(--accent2);">—</div>
+          <div class="rc-unit">watts</div>
+        </div>
+      </div>
+
+      <div class="chart-section" style="margin-top:1.5rem;">
+        <div class="section-label">Profil altimétrique</div>
+        <div class="chart-wrap">
+          <canvas id="profile-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="phase-section" style="margin-top:1.5rem;">
+        <div class="section-label">Répartition des phases <span class="tag">depuis GPX</span></div>
+        <div style="display:grid; grid-template-columns: 72px 1fr 60px 52px; gap:10px; margin-bottom:6px; padding-bottom:6px; border-bottom: 1px solid var(--border);">
+          <span></span><span></span>
+          <span style="font-size:10px; color:var(--muted); text-align:right;">distance</span>
+          <span style="font-size:10px; color:var(--muted); text-align:right;">durée</span>
+        </div>
+        <div class="phase-bars">
+          <div class="phase-row">
+            <span class="phase-name">Montée</span>
+            <div class="phase-track"><div class="phase-fill up" id="bar-up" style="width:0%"></div></div>
+            <span class="phase-kj" id="label-up">—</span>
+            <span class="phase-dur" id="dur-up">—</span>
+          </div>
+          <div class="phase-row">
+            <span class="phase-name">Plat</span>
+            <div class="phase-track"><div class="phase-fill flat" id="bar-flat" style="width:0%"></div></div>
+            <span class="phase-kj" id="label-flat">—</span>
+            <span class="phase-dur" id="dur-flat">—</span>
+          </div>
+          <div class="phase-row">
+            <span class="phase-name">Descente</span>
+            <div class="phase-track"><div class="phase-fill down" id="bar-down" style="width:0%"></div></div>
+            <span class="phase-kj" id="label-down">—</span>
+            <span class="phase-dur" id="dur-down">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="breakdown-section" style="margin-top:1.5rem;">
+        <div class="section-label">Décomposition de l'effort</div>
+        <div class="breakdown-bars">
+          <div class="breakdown-row">
+            <span class="b-name">Gravité</span>
+            <div class="b-track"><div class="b-fill grav" id="bar-grav" style="width:0%"></div></div>
+            <span class="b-kj" id="label-grav">—</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="b-name">Aérodynamique</span>
+            <div class="b-track"><div class="b-fill aero" id="bar-aero" style="width:0%"></div></div>
+            <span class="b-kj" id="label-aero">—</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="b-name">Roulement</span>
+            <div class="b-track"><div class="b-fill roll" id="bar-roll" style="width:0%"></div></div>
+            <span class="b-kj" id="label-roll">—</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</div><!-- /panel-gpx -->
+
+<!-- ════════════════════════════════════════════════════════════════════
+     PANEL : Perf segment
+     ════════════════════════════════════════════════════════════════════ -->
+<div class="panel panel-perf" id="panel-perf">
+<div class="layout">
+
+  <aside class="sidebar">
+
+    <div>
+      <div class="section-label">Votre segment</div>
+      <div class="upload-zone" id="ps-dropzone">
+        <input type="file" id="ps-gpx-input" accept=".gpx">
+        <div class="upload-icon">↑</div>
+        <div class="upload-title" id="ps-upload-title">Déposer un fichier GPX</div>
+        <div class="upload-sub"   id="ps-upload-sub">ou cliquer pour parcourir</div>
+      </div>
+      <div class="upload-optional">facultatif — ou saisir manuellement ci-dessous</div>
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-row">
+        <div>
+          <label>Distance de la bosse</label>
+          <input type="range" min="0.5" max="80" value="10" step="0.5" id="ps-seg-dist">
+        </div>
+        <div class="slider-val" id="ps-seg-dist-out">10 km</div>
+      </div>
+      <div class="slider-row">
+        <div>
+          <label>Dénivelé total (D+)</label>
+          <input type="range" min="20" max="3000" value="500" step="10" id="ps-seg-dplus">
+        </div>
+        <div class="slider-val" id="ps-seg-dplus-out">500 m</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label" style="margin-bottom:0.5rem;">État du bitume</div>
+      <div class="road-toggle">
+        <button class="road-btn active" data-cr="0.003" id="ps-road-parfait">Parfait</button>
+        <button class="road-btn"        data-cr="0.005" id="ps-road-moyen">Moyen</button>
+        <button class="road-btn"        data-cr="0.010" id="ps-road-chevre">Route de chèvre</button>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid var(--border); padding-top:1.25rem;">
+      <div class="section-label">Cycliste</div>
+      <div class="slider-group">
+        <div class="slider-row">
+          <div>
+            <label>Masse cycliste</label>
+            <input type="range" min="45" max="110" value="70" step="1" id="ps-w-body">
+          </div>
+          <div class="slider-val" id="ps-w-body-out">70 kg</div>
+        </div>
+        <div class="slider-row">
+          <div>
+            <label>Masse équipement</label>
+            <input type="range" min="5" max="20" value="8" step="0.5" id="ps-w-equip">
+          </div>
+          <div class="slider-val" id="ps-w-equip-out">8 kg</div>
+        </div>
+        <div class="slider-row">
+          <div>
+            <label>Puissance moyenne</label>
+            <input type="range" min="80" max="500" value="200" step="5" id="ps-power">
+          </div>
+          <div class="slider-val" id="ps-power-out">200 W</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hypo">
+      CdA montée = 0,32 m² (position grimpeur) · ρ = 1,2 kg/m³<br>
+      Cr : Parfait = 0,003 · Moyen = 0,005 · Chèvre = 0,010<br>
+      Vitesse résolue par équilibre des forces (méthode numérique)
+    </div>
+
+  </aside>
+
+  <main class="main">
+
+    <div>
+      <div class="section-label">Stats du segment</div>
+      <div class="seg-stats">
+        <div class="stat-card">
+          <div class="sc-label">Distance</div>
+          <div class="sc-val" id="ps-out-dist">—</div>
+          <div class="sc-unit">km</div>
+        </div>
+        <div class="stat-card">
+          <div class="sc-label">Dénivelé +</div>
+          <div class="sc-val" id="ps-out-dplus">—</div>
+          <div class="sc-unit">mètres</div>
+        </div>
+        <div class="stat-card" style="border-left: 3px solid var(--accent-dark);">
+          <div class="sc-label">Pente moyenne</div>
+          <div class="sc-val" id="ps-out-grade">—</div>
+          <div class="sc-unit">%</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Résultats de l'effort</div>
+      <div class="results-grid">
+        <div class="result-card primary">
+          <div class="rc-label">Travail total</div>
+          <div class="rc-val" id="ps-out-kj">—</div>
+          <div class="rc-unit">kilojoules</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Vitesse</div>
+          <div class="rc-val" id="ps-out-spd">—</div>
+          <div class="rc-unit">km/h</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">VAM</div>
+          <div class="rc-val" id="ps-out-vam">—</div>
+          <div class="rc-unit">m/heure</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Durée cible</div>
+          <div class="rc-val" id="ps-out-dur">—</div>
+          <div class="rc-unit">hh:mm:ss</div>
+        </div>
+        <div class="result-card" style="border-left: 3px solid var(--accent3);">
+          <div class="rc-label">Rapport W/kg</div>
+          <div class="rc-val" id="ps-out-wkg" style="color: var(--accent3);">—</div>
+          <div class="rc-unit">watts par kg</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="breakdown-section">
+      <div class="section-label">Décomposition des résistances</div>
+      <div class="breakdown-bars">
+        <div class="breakdown-row">
+          <span class="b-name">Gravité</span>
+          <div class="b-track"><div class="b-fill grav" id="ps-bar-grav" style="width:0%"></div></div>
+          <span class="b-kj" id="ps-label-grav">—</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="b-name">Aérodynamique</span>
+          <div class="b-track"><div class="b-fill aero" id="ps-bar-aero" style="width:0%"></div></div>
+          <span class="b-kj" id="ps-label-aero">—</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="b-name">Roulement</span>
+          <div class="b-track"><div class="b-fill roll" id="ps-bar-roll" style="width:0%"></div></div>
+          <span class="b-kj" id="ps-label-roll">—</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+</div><!-- /panel-perf -->
+
+<!-- ════════════════════════════════════════════════════════════════════
+     PANEL : Puissance Lim
+     ════════════════════════════════════════════════════════════════════ -->
+<div class="panel panel-pwr" id="panel-pwr">
+<div class="page">
+
+  <div class="three-col">
+
+    <!-- Col 1: Saisie -->
+    <div>
+      <div class="col-title">Vos records personnels</div>
+
+      <div class="card" id="pwr-card1">
+        <div class="record-header">
+          <span class="record-name">Record court</span>
+          <span class="record-range">3 – 7 min</span>
+        </div>
+        <div class="record-inputs">
+          <div class="inp-group">
+            <label>Puissance</label>
+            <div class="inp-wrap">
+              <input type="number" id="pwr-p1" placeholder="380" min="50" max="2000" step="1">
+              <span class="inp-unit">W</span>
+            </div>
+          </div>
+          <div class="inp-group">
+            <label>Durée</label>
+            <div class="inp-wrap">
+              <input type="text" id="pwr-t1" placeholder="5:00">
+              <span class="inp-unit">min</span>
+            </div>
+          </div>
+        </div>
+        <div class="record-err" id="pwr-err1"></div>
+      </div>
+
+      <div class="card" id="pwr-card2">
+        <div class="record-header">
+          <span class="record-name">Record intermédiaire</span>
+          <span class="record-range">20 – 30 min</span>
+        </div>
+        <div class="record-inputs">
+          <div class="inp-group">
+            <label>Puissance</label>
+            <div class="inp-wrap">
+              <input type="number" id="pwr-p2" placeholder="295" min="50" max="2000" step="1">
+              <span class="inp-unit">W</span>
+            </div>
+          </div>
+          <div class="inp-group">
+            <label>Durée</label>
+            <div class="inp-wrap">
+              <input type="text" id="pwr-t2" placeholder="20:00">
+              <span class="inp-unit">min</span>
+            </div>
+          </div>
+        </div>
+        <div class="record-err" id="pwr-err2"></div>
+      </div>
+
+      <div class="card" id="pwr-card3">
+        <div class="record-header">
+          <span class="record-name">Record long</span>
+          <span class="record-range">≥ 60 min</span>
+        </div>
+        <div class="record-inputs">
+          <div class="inp-group">
+            <label>Puissance</label>
+            <div class="inp-wrap">
+              <input type="number" id="pwr-p3" placeholder="265" min="50" max="2000" step="1">
+              <span class="inp-unit">W</span>
+            </div>
+          </div>
+          <div class="inp-group">
+            <label>Durée</label>
+            <div class="inp-wrap">
+              <input type="text" id="pwr-t3" placeholder="1:00:00">
+              <span class="inp-unit">hh:mm</span>
+            </div>
+          </div>
+        </div>
+        <div class="record-err" id="pwr-err3"></div>
+      </div>
+
+      <div class="record-err" id="pwr-err-mono" style="margin-top:6px; padding: 0 4px;"></div>
+
+      <div style="margin-top:1rem; font-size:10px; color:var(--dim); line-height:1.7;">
+        Durée : format <strong>mm:ss</strong> ou <strong>hh:mm:ss</strong> ou <strong>décimal</strong> (ex: 22.5 = 22 min 30 s)<br>
+        Modèle : Power Law de Riegel (régression log-log)
+      </div>
+    </div>
+
+    <!-- Col 2: Résultats -->
+    <div>
+      <div class="col-title">Profil de puissance</div>
+      <div id="pwr-global-warn" class="global-warn">⚠ R² faible — vérifiez que vos records sont bien maximaux</div>
+
+      <div class="card e-card" id="pwr-e-card">
+        <div class="e-label">Indice d'endurance (E)</div>
+        <div class="e-value" id="pwr-e-val">—</div>
+        <div id="pwr-e-profile" class="e-profile" style="display:none">
+          <div class="e-dot" id="pwr-e-dot"></div>
+          <span id="pwr-e-profile-label">—</span>
+        </div>
+        <div id="pwr-e-placeholder" class="placeholder" style="margin-top:0.5rem;">
+          <div class="ph-icon">⚡</div>
+          <p>Entrez vos trois records pour calculer votre profil</p>
+        </div>
+      </div>
+
+      <div class="mini-grid" style="margin-top:0.75rem;">
+        <div class="mini-card">
+          <div class="mc-label">P60 — FTP modélisée</div>
+          <div class="mc-val" id="pwr-p60-val">—</div>
+          <div class="mc-unit">watts</div>
+        </div>
+        <div class="mini-card">
+          <div class="mc-label">R² — qualité du modèle</div>
+          <div class="mc-val" id="pwr-r2-val">—</div>
+          <div class="mc-note" id="pwr-r2-note"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.75rem;">
+        <div class="col-title" style="margin-bottom:0.6rem;">Résidus par point</div>
+        <div class="residuals-list">
+          <div class="res-row">
+            <span class="res-name">Record court</span>
+            <span class="res-val" id="pwr-res1">—</span>
+          </div>
+          <div class="res-row">
+            <span class="res-name">Record intermédiaire</span>
+            <span class="res-val" id="pwr-res2">—</span>
+          </div>
+          <div class="res-row">
+            <span class="res-name">Record long</span>
+            <span class="res-val" id="pwr-res3">—</span>
+          </div>
+        </div>
+        <div style="margin-top:0.6rem; font-size:10px; color:var(--dim);">
+          Résidu &gt; ±5% → effort potentiellement sous-maximal
+        </div>
+      </div>
+    </div>
+
+    <!-- Col 3: Calculateur -->
+    <div>
+      <div class="col-title">Calculateur de chrono</div>
+      <div class="calc-section">
+
+        <div class="card">
+          <div class="calc-mode-label">Durée → Puissance prédite</div>
+          <div class="calc-row">
+            <input type="text" class="calc-inp" id="pwr-calc-dur" placeholder="1:30:00">
+            <span class="calc-unit-badge">durée</span>
+          </div>
+          <div class="calc-result" id="pwr-calc-a-result" style="display:none;">
+            <div class="calc-result-label">Puissance prédite</div>
+            <div class="calc-result-val" id="pwr-calc-a-val">—</div>
+            <div class="calc-result-unit">watts</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="calc-mode-label">Puissance → TTE prédit</div>
+          <div class="calc-row">
+            <input type="number" class="calc-inp" id="pwr-calc-pow" placeholder="280" min="50" max="2000" step="1">
+            <span class="calc-unit-badge">W</span>
+          </div>
+          <div class="calc-result" id="pwr-calc-b-result" style="display:none;">
+            <div class="calc-result-label">Temps d'effort maximal</div>
+            <div class="calc-result-val" id="pwr-calc-b-val">—</div>
+            <div class="calc-result-unit">durée</div>
+          </div>
+        </div>
+
+        <div class="card" id="pwr-calc-pct-card" style="display:none;">
+          <div class="tte-pct-label">% du TTE à cette puissance</div>
+          <div class="tte-pct-val" id="pwr-calc-pct-val">—</div>
+          <div style="font-size:10px; color:var(--blue); margin-top:2px; opacity:0.7;">durée / TTE × 100</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-header">
+      <span class="chart-title">Courbe PPR théorique — Power Law</span>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-line"></div> Modèle</div>
+        <div class="legend-item"><div class="legend-dot"></div> Records réels</div>
+      </div>
+    </div>
+    <div id="pwr-chart-empty" class="pwr-chart-empty">Entrez vos trois records pour afficher la courbe</div>
+    <div class="pwr-chart-wrap" id="pwr-chart-wrap" style="display:none;">
+      <canvas id="pwr-ppr-chart"></canvas>
+    </div>
+  </div>
+
+</div>
+</div><!-- /panel-pwr -->
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+// Panel toggle — preserves state across switches (panels are never destroyed)
+// ════════════════════════════════════════════════════════════════════
+(function() {
+  const buttons = document.querySelectorAll('.toggle-btn');
+  const panels  = {
+    gpx:  document.getElementById('panel-gpx'),
+    perf: document.getElementById('panel-perf'),
+    pwr:  document.getElementById('panel-pwr')
+  };
+
+  function activate(key) {
+    buttons.forEach(b => b.classList.toggle('active', b.dataset.panel === key));
+    Object.entries(panels).forEach(([k, el]) => el.classList.toggle('active', k === key));
+    document.body.classList.toggle('bg-pwr', key === 'pwr');
+  }
+
+  buttons.forEach(btn => btn.addEventListener('click', () => activate(btn.dataset.panel)));
+})();
+
+// ════════════════════════════════════════════════════════════════════
+// MODULE : Calculateur GPX
+// ════════════════════════════════════════════════════════════════════
+(function() {
+  // ── Constants ──────────────────────────────────────────────────
+  const G   = 9.81;
+  const RHO = 1.2;
+  const CDA = 0.35;
+  const CR  = 0.004;
+  const EFF = 0.23;
+
+  // ── State ──────────────────────────────────────────────────────
+  let profileChart = null;
+  let gpxPoints = [];
+  let gpxStats = null;       // { totalDist, distUp, distFlat, distDown, dPlus, dMinus, dPlusUp, dMinusDown, altMax, smoothed, segs }
+  let pprModel = null;       // { E, S }
+
+  // ── Helpers ────────────────────────────────────────────────────
+  function haversine(a, b) {
+    const R = 6371;
+    const dLat = (b.lat - a.lat) * Math.PI / 180;
+    const dLon = (b.lon - a.lon) * Math.PI / 180;
+    const x = Math.sin(dLat/2) ** 2 +
+      Math.cos(a.lat * Math.PI/180) * Math.cos(b.lat * Math.PI/180) *
+      Math.sin(dLon/2) ** 2;
+    return R * 2 * Math.asin(Math.sqrt(x));
+  }
+
+  function parseGPX(text) {
+    const parser = new DOMParser();
+    const xml = parser.parseFromString(text, 'application/xml');
+    const pts = [...xml.querySelectorAll('trkpt')];
+    if (!pts.length) throw new Error('Aucun point trouvé dans le fichier GPX');
+    return pts.map(pt => ({
+      lat: parseFloat(pt.getAttribute('lat')),
+      lon: parseFloat(pt.getAttribute('lon')),
+      ele: parseFloat(pt.querySelector('ele')?.textContent ?? 0)
+    }));
+  }
+
+  function smoothEle(points, w = 2) {
+    return points.map((pt, i) => {
+      const start = Math.max(0, i - w);
+      const end = Math.min(points.length - 1, i + w);
+      let sum = 0;
+      for (let j = start; j <= end; j++) sum += points[j].ele;
+      return { ...pt, ele: sum / (end - start + 1) };
+    });
+  }
+
+  function buildSegments(points) {
+    const segs = [];
+    for (let i = 1; i < points.length; i++) {
+      const dist = haversine(points[i-1], points[i]);
+      const dEle = points[i].ele - points[i-1].ele;
+      const grade = dist > 0 ? dEle / (dist * 1000) : 0;
+      let phase = 'flat';
+      if (grade > 0.02) phase = 'up';
+      else if (grade < -0.02) phase = 'down';
+      segs.push({ dist, dEle, grade, phase });
+    }
+    return segs;
+  }
+
+  function computeGpxStats(points) {
+    const smoothed = smoothEle(points);
+    const segs = buildSegments(smoothed);
+
+    let totalDist = 0, distUp = 0, distFlat = 0, distDown = 0;
+    let dPlus = 0, dMinus = 0;
+    let dPlusUp = 0, dMinusDown = 0;
+
+    for (const s of segs) {
+      totalDist += s.dist;
+      if (s.dEle > 0) dPlus += s.dEle;
+      else dMinus += -s.dEle;
+
+      if (s.phase === 'up') {
+        distUp += s.dist;
+        if (s.dEle > 0) dPlusUp += s.dEle;
+      } else if (s.phase === 'flat') {
+        distFlat += s.dist;
+      } else {
+        distDown += s.dist;
+        if (s.dEle < 0) dMinusDown += -s.dEle;
+      }
+    }
+
+    const altMax = Math.max(...smoothed.map(p => p.ele));
+    return { smoothed, segs, totalDist, distUp, distFlat, distDown, dPlus, dMinus, dPlusUp, dMinusDown, altMax };
+  }
+
+  // ── Solve velocity from power (handles both climbs and descents) ─
+  // P = (Fg + Fr) * v + 0.5 * CdA * rho * v³
+  function solveVelocity(P, mass, distM, dEle, Cr) {
+    if (distM <= 0) return 0;
+    const grade = dEle / distM;
+    const cosA  = Math.sqrt(1 - Math.min(grade*grade, 0.9999));
+    const Fg    = mass * G * grade;
+    const Fr    = Cr * mass * G * cosA;
+    const k1    = Fg + Fr;
+    const k3    = 0.5 * CDA * RHO;
+
+    // P=0 on descent: terminal velocity directly
+    if (P <= 0) return k1 < 0 ? Math.sqrt(-k1 / k3) : 0;
+
+    // For descents (k1<0), skip the unstable root by starting past the terminal-coast velocity
+    let lo = k1 < 0 ? Math.sqrt(-k1 / k3) + 0.01 : 0.01;
+    let hi = 35;  // 126 km/h cap
+
+    for (let i = 0; i < 100; i++) {
+      const mid = (lo + hi) / 2;
+      const p = (k1 + k3 * mid * mid) * mid;
+      if (p < P) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  // ── PPR model (log-log linear regression on 3 points) ───────────
+  function computeModel(points) {
+    const xs = points.map(p => Math.log(p.T));
+    const ys = points.map(p => Math.log(p.P));
+    const n  = xs.length;
+    const sx  = xs.reduce((a,b) => a+b, 0);
+    const sy  = ys.reduce((a,b) => a+b, 0);
+    const sxy = xs.reduce((acc,x,i) => acc + x*ys[i], 0);
+    const sx2 = xs.reduce((acc,x) => acc + x*x, 0);
+    const slope = (n*sxy - sx*sy) / (n*sx2 - sx*sx);
+    const intercept = (sy - slope*sx) / n;
+    return { E: slope + 1, S: Math.exp(intercept) };
+  }
+  function powerAtT(T, S, E) { return S * Math.pow(T, E - 1); }
+  function getProfile(E) {
+    if (E < 0.88) return { label: 'Sprinteur',         color: '#EF4444' };
+    if (E < 0.92) return { label: 'All-round',         color: '#F97316' };
+    if (E < 0.95) return { label: 'Rouleur-grimpeur',  color: '#22C55E' };
+    return         { label: 'Ultra-endurance',         color: '#2563EB' };
+  }
+
+  // ── Solve a single phase at PPR-max for its duration (fixed-point) ─
+  // For dist d on grade dEle, find t such that t = d / v(P(t)) with P(t) = PPR.
+  function solvePhasePPR(distM, dEle, mass, model) {
+    if (distM <= 0) return { t: 0, P: 0, v: 0 };
+    let t = 1800;  // initial guess: 30 min
+    for (let i = 0; i < 80; i++) {
+      const P = powerAtT(t, model.S, model.E);
+      const v = solveVelocity(P, mass, distM, dEle, CR);
+      if (v <= 0) return { t: 0, P: 0, v: 0 };
+      const t_new = distM / v;
+      if (Math.abs(t_new - t) < 0.3) { t = t_new; break; }
+      t = 0.6 * t_new + 0.4 * t;  // light damping
+    }
+    const P = powerAtT(t, model.S, model.E);
+    const v = solveVelocity(P, mass, distM, dEle, CR);
+    return { t, P, v };
+  }
+
+  // ── Best chrono ─────────────────────────────────────────────────
+  // Per-phase PPR-max baseline, then ratio modulates the climb/flat split.
+  // Descent : P = 0 (rider coasts). Ratio = P_up / P_flat applied geometrically:
+  //   P_up   = baseline_up   × √ratio
+  //   P_flat = baseline_flat / √ratio
+  // ratio = 1 → each phase at its own PPR-max (naturally optimal, no W' overshoot)
+  // ratio > 1 → push harder on climbs, ease on flats (uses anaerobic capacity)
+  function bestChrono(stats, mass, model, ratio, vDownMaxKmh) {
+    const distUp_m   = stats.distUp   * 1000;
+    const distFlat_m = stats.distFlat * 1000;
+    const distDown_m = stats.distDown * 1000;
+    const dPlusUp    = stats.dPlusUp    || stats.dPlus;
+    const dMinusDown = stats.dMinusDown || stats.dMinus;
+    const v_down_cap = vDownMaxKmh / 3.6;
+
+    // Descent : terminal velocity, capped by rider's skill ceiling
+    let v_down = 0, t_down = 0;
+    if (distDown_m > 0) {
+      v_down = solveVelocity(0, mass, distDown_m, -dMinusDown, CR);
+      v_down = Math.min(v_down, v_down_cap);
+      t_down = distDown_m / v_down;
+    }
+
+    // Baseline: each pedaling phase at its own PPR
+    const climb = solvePhasePPR(distUp_m,   dPlusUp, mass, model);
+    const flat  = solvePhasePPR(distFlat_m, 0,       mass, model);
+
+    // Apply ratio modulation: shift power between climb and flat
+    const sq = Math.sqrt(ratio);
+    let P_up   = climb.P * sq;
+    let P_flat = flat.P  / sq;
+
+    // Recompute velocities/times with modulated powers
+    let v_up   = distUp_m   > 0 ? solveVelocity(P_up,   mass, distUp_m,   dPlusUp, CR) : 0;
+    let v_flat = distFlat_m > 0 ? solveVelocity(P_flat, mass, distFlat_m, 0,       CR) : 0;
+    let t_up   = v_up   > 0 ? distUp_m   / v_up   : 0;
+    let t_flat = v_flat > 0 ? distFlat_m / v_flat : 0;
+
+    if (distUp_m   === 0) P_up   = 0;
+    if (distFlat_m === 0) P_flat = 0;
+
+    const T = t_up + t_flat + t_down;
+    const W_mech = P_up * t_up + P_flat * t_flat;  // descent contributes 0
+    const P_avg  = T > 0 ? W_mech / T : 0;
+
+    return {
+      T, P_avg, W_mech,
+      P_up, P_flat, P_down: 0,
+      v_up, v_flat, v_down,
+      t_up, t_flat, t_down,
+      mass
+    };
+  }
+
+  // ── Duration formatters ────────────────────────────────────────
+  function parseDuration(str) {
+    if (!str || !str.trim()) return null;
+    str = str.trim();
+    if (str.includes(':')) {
+      const parts = str.split(':').map(Number);
+      if (parts.some(isNaN) || parts.some(v => v < 0)) return null;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return null;
+    }
+    const v = parseFloat(str);
+    if (isNaN(v) || v <= 0) return null;
+    return v * 60;
+  }
+  function fmtHHMM(seconds) {
+    if (!seconds || !isFinite(seconds)) return '—';
+    let h = Math.floor(seconds / 3600);
+    let m = Math.round((seconds % 3600) / 60);
+    if (m === 60) { h += 1; m = 0; }
+    return h + ':' + String(m).padStart(2, '0');
+  }
+  function fmtDur(h) {
+    let hh = Math.floor(h);
+    let mm = Math.round((h - hh) * 60);
+    if (mm === 60) { hh += 1; mm = 0; }
+    return hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+
+  // ── Records validation & PPR update ────────────────────────────
+  function setInpState(id, state) {
+    const el = document.getElementById(id);
+    el.classList.remove('inp-ok', 'inp-error');
+    if (state) el.classList.add(state);
+  }
+
+  function validateRecords() {
+    const p1v = parseFloat(document.getElementById('g-p1').value);
+    const p2v = parseFloat(document.getElementById('g-p2').value);
+    const p3v = parseFloat(document.getElementById('g-p3').value);
+    const t1v = parseDuration(document.getElementById('g-t1').value);
+    const t2v = parseDuration(document.getElementById('g-t2').value);
+    const t3v = parseDuration(document.getElementById('g-t3').value);
+
+    let anyErr = false;
+
+    const checks = [
+      { num: 1, p: p1v, t: t1v, min: 180,  max: 420,  label: '3–7 min' },
+      { num: 2, p: p2v, t: t2v, min: 1200, max: 1800, label: '20–30 min' },
+      { num: 3, p: p3v, t: t3v, min: 3600, max: Infinity, label: '≥ 60 min' },
+    ];
+
+    checks.forEach(c => {
+      let err = '';
+      const pStr = document.getElementById(`g-p${c.num}`).value;
+      const tStr = document.getElementById(`g-t${c.num}`).value;
+      if (pStr && isNaN(c.p)) err = 'Puissance invalide.';
+      if (tStr && c.t === null) err = 'Format durée invalide.';
+      if (c.t !== null && (c.t < c.min || c.t > c.max)) {
+        err = `Hors plage (${c.label}).`;
+      }
+      document.getElementById(`g-err${c.num}`).textContent = err;
+      setInpState(`g-t${c.num}`, err ? 'inp-error' : (c.t ? 'inp-ok' : ''));
+      setInpState(`g-p${c.num}`, (!err && c.p > 0) ? 'inp-ok' : (isNaN(c.p) && pStr ? 'inp-error' : ''));
+      if (err) anyErr = true;
+    });
+
+    if (anyErr || !p1v || !p2v || !p3v || !t1v || !t2v || !t3v) {
+      document.getElementById('g-err-mono').textContent = '';
+      return null;
+    }
+    if (!(p1v > p2v && p2v > p3v)) {
+      document.getElementById('g-err-mono').textContent = '⚠ La puissance doit décroître avec la durée.';
+      return null;
+    }
+    document.getElementById('g-err-mono').textContent = '';
+
+    const points = [{T: t1v, P: p1v}, {T: t2v, P: p2v}, {T: t3v, P: p3v}];
+    return computeModel(points);
+  }
+
+  function updateEBadge(model) {
+    const badge = document.getElementById('g-e-badge');
+    if (!model) { badge.style.display = 'none'; return; }
+    badge.style.display = 'block';
+    const prof = getProfile(model.E);
+    document.getElementById('g-e-val').textContent = model.E.toFixed(4);
+    document.getElementById('g-e-prof').textContent = prof.label;
+    document.getElementById('g-e-prof').style.background = prof.color;
+    document.getElementById('g-e-prof').style.color = '#fff';
+    document.getElementById('g-p60').textContent = Math.round(powerAtT(3600, model.S, model.E));
+  }
+
+  // ── Empty-state messaging ──────────────────────────────────────
+  function setEmptyState(msg, sub) {
+    document.getElementById('empty-state-msg').textContent = msg;
+    document.getElementById('empty-state-sub').textContent = sub || '';
+    document.getElementById('empty-state').style.display = 'flex';
+    document.getElementById('results').style.display = 'none';
+  }
+
+  // ── Main recompute pipeline ────────────────────────────────────
+  function recompute() {
+    pprModel = validateRecords();
+    updateEBadge(pprModel);
+
+    // Always update gpx stats display if loaded
+    if (gpxStats) {
+      document.getElementById('stat-dist').textContent  = gpxStats.totalDist.toFixed(1);
+      document.getElementById('stat-dplus').textContent = Math.round(gpxStats.dPlus);
+      document.getElementById('stat-dminus').textContent = Math.round(gpxStats.dMinus);
+      document.getElementById('stat-altmax').textContent = Math.round(gpxStats.altMax);
+      document.getElementById('gpx-stats-section').style.display = 'block';
+    }
+
+    if (!gpxStats) {
+      setEmptyState('Chargez un fichier GPX pour commencer l\'analyse', 'Le calcul tiendra compte de votre PPR');
+      return;
+    }
+    if (!pprModel) {
+      setEmptyState('Entrez vos 3 records pour calculer le meilleur chrono', 'Le PPR détermine votre puissance moyenne soutenable');
+      return;
+    }
+
+    // Read weights
+    const wBody = parseFloat(document.getElementById('w-body').value) || 70;
+    const wBike = parseFloat(document.getElementById('w-bike').value) || 8;
+    const mass  = wBody + wBike;
+
+    // Read strategy params
+    const ratio       = parseFloat(document.getElementById('ratio-up-flat').value) || 1.20;
+    const vDownMaxKmh = parseFloat(document.getElementById('v-down-max').value)    || 55;
+
+    // Compute best chrono
+    const r = bestChrono(gpxStats, mass, pprModel, ratio, vDownMaxKmh);
+
+    // Display results
+    document.getElementById('empty-state').style.display = 'none';
+    document.getElementById('results').style.display = 'block';
+
+    // Mechanical work = pedaled work = P_up*t_up + P_flat*t_flat (descent = 0)
+    const W_mech_kj = (r.P_up * r.t_up + r.P_flat * r.t_flat) / 1000;
+    const W_metab_kcal = W_mech_kj / EFF / 4.18;
+
+    document.getElementById('res-kj').textContent   = Math.round(W_mech_kj).toLocaleString('fr');
+    document.getElementById('res-kcal').textContent = Math.round(W_metab_kcal).toLocaleString('fr');
+    document.getElementById('res-w').textContent    = Math.round(r.P_avg);
+    document.getElementById('res-w-up').textContent   = Math.round(r.P_up);
+    document.getElementById('res-w-flat').textContent = Math.round(r.P_flat);
+    document.getElementById('res-dur').textContent  = fmtHHMM(r.T);
+
+    // Phase distance bars
+    const phaseTot = gpxStats.distUp + gpxStats.distFlat + gpxStats.distDown;
+    document.getElementById('bar-up').style.width    = (gpxStats.distUp/phaseTot*100) + '%';
+    document.getElementById('bar-flat').style.width  = (gpxStats.distFlat/phaseTot*100) + '%';
+    document.getElementById('bar-down').style.width  = (gpxStats.distDown/phaseTot*100) + '%';
+    document.getElementById('label-up').textContent    = gpxStats.distUp.toFixed(1) + ' km';
+    document.getElementById('label-flat').textContent  = gpxStats.distFlat.toFixed(1) + ' km';
+    document.getElementById('label-down').textContent  = gpxStats.distDown.toFixed(1) + ' km';
+    document.getElementById('dur-up').textContent    = fmtDur(r.t_up   / 3600);
+    document.getElementById('dur-flat').textContent  = fmtDur(r.t_flat / 3600);
+    document.getElementById('dur-down').textContent  = fmtDur(r.t_down / 3600);
+
+    // Effort breakdown : pedaled work decomposition (up + flat only, descent = 0)
+    const distUp_m   = gpxStats.distUp   * 1000;
+    const distFlat_m = gpxStats.distFlat * 1000;
+    const cosA_up = Math.sqrt(1 - Math.min(Math.pow(gpxStats.dPlusUp/Math.max(distUp_m, 1), 2), 0.9999));
+    const kjGrav = mass * G * gpxStats.dPlusUp / 1000;
+    const kjAero = (0.5 * CDA * RHO * (r.v_up*r.v_up*distUp_m + r.v_flat*r.v_flat*distFlat_m)) / 1000;
+    const kjRoll = (CR * mass * G * (cosA_up*distUp_m + distFlat_m)) / 1000;
+    const kjTot  = kjGrav + kjAero + kjRoll;
+
+    document.getElementById('bar-grav').style.width  = (kjGrav/kjTot*100) + '%';
+    document.getElementById('bar-aero').style.width  = (kjAero/kjTot*100) + '%';
+    document.getElementById('bar-roll').style.width  = (kjRoll/kjTot*100) + '%';
+    document.getElementById('label-grav').textContent = Math.round(kjGrav).toLocaleString('fr') + ' kJ';
+    document.getElementById('label-aero').textContent = Math.round(kjAero).toLocaleString('fr') + ' kJ';
+    document.getElementById('label-roll').textContent = Math.round(kjRoll).toLocaleString('fr') + ' kJ';
+
+    drawProfile(gpxStats.smoothed);
+  }
+
+  function drawProfile(points) {
+    const step = Math.max(1, Math.floor(points.length / 300));
+    const labels = [];
+    const data = [];
+    let cumDist = 0;
+
+    for (let i = 0; i < points.length; i += step) {
+      if (i > 0) {
+        for (let j = Math.max(1, i - step + 1); j <= i; j++) {
+          cumDist += haversine(points[j-1], points[j]);
+        }
+      }
+      labels.push(cumDist.toFixed(1));
+      data.push(Math.round(points[i].ele));
+    }
+
+    if (profileChart) profileChart.destroy();
+
+    profileChart = new Chart(document.getElementById('profile-chart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          data,
+          fill: true,
+          backgroundColor: 'rgba(245,225,0,0.12)',
+          borderColor: '#111111',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#111111',
+            borderColor: 'rgba(245,225,0,0.5)',
+            borderWidth: 1,
+            titleColor: '#999999',
+            bodyColor: '#ffffff',
+            titleFont: { family: 'Inter', size: 10 },
+            bodyFont: { family: 'Inter', size: 12 },
+            callbacks: {
+              title: ctx => ctx[0].label + ' km',
+              label: ctx => ctx.parsed.y + ' m'
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: '#999', font: { family: 'Inter', size: 10 }, maxTicksLimit: 8, callback: v => labels[v] + ' km' },
+            grid: { color: 'rgba(0,0,0,0.05)' },
+            border: { color: '#E8E8E8' }
+          },
+          y: {
+            ticks: { color: '#999', font: { family: 'Inter', size: 10 }, callback: v => v + ' m' },
+            grid: { color: 'rgba(0,0,0,0.05)' },
+            border: { color: '#E8E8E8' }
+          }
+        }
+      }
+    });
+  }
+
+  // ── File handling ───────────────────────────────────────────────
+  function handleFile(file) {
+    if (!file || !file.name.endsWith('.gpx')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        gpxPoints = parseGPX(e.target.result);
+        gpxStats  = computeGpxStats(gpxPoints);
+        const dz = document.getElementById('dropzone');
+        dz.classList.add('loaded');
+        document.getElementById('upload-title').textContent = file.name;
+        document.getElementById('upload-sub').textContent = gpxPoints.length.toLocaleString('fr') + ' points GPS';
+        recompute();
+      } catch(err) {
+        alert('Erreur de lecture du fichier GPX : ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  document.getElementById('gpx-input').addEventListener('change', e => handleFile(e.target.files[0]));
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('drag-over');
+    handleFile(e.dataTransfer.files[0]);
+  });
+
+  // ── Listeners on weights, records, ratio ───────────────────────
+  ['w-body', 'w-bike'].forEach(id => {
+    document.getElementById(id).addEventListener('input', recompute);
+  });
+  ['g-p1','g-t1','g-p2','g-t2','g-p3','g-t3'].forEach(id => {
+    document.getElementById(id).addEventListener('input', recompute);
+  });
+  const ratioEl = document.getElementById('ratio-up-flat');
+  ratioEl.addEventListener('input', () => {
+    document.getElementById('ratio-out').textContent =
+      parseFloat(ratioEl.value).toFixed(2).replace('.', ',') + '×';
+    recompute();
+  });
+
+  const vDownEl = document.getElementById('v-down-max');
+  vDownEl.addEventListener('input', () => {
+    document.getElementById('v-down-out').textContent = vDownEl.value + ' km/h';
+    recompute();
+  });
+
+  // Init
+  recompute();
+})();
+
+// ════════════════════════════════════════════════════════════════════
+// MODULE : Perf segment
+// ════════════════════════════════════════════════════════════════════
+(function() {
+  const G    = 9.81;
+  const RHO  = 1.2;
+  const CDA  = 0.32;
+
+  let currentCr = 0.003;
+
+  function haversine(a, b) {
+    const R = 6371;
+    const dLat = (b.lat - a.lat) * Math.PI / 180;
+    const dLon = (b.lon - a.lon) * Math.PI / 180;
+    const x = Math.sin(dLat/2)**2 +
+      Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+    return R * 2 * Math.asin(Math.sqrt(x));
+  }
+
+  function parseGPX(text) {
+    const parser = new DOMParser();
+    const xml = parser.parseFromString(text, 'application/xml');
+    const pts = [...xml.querySelectorAll('trkpt')];
+    if (!pts.length) throw new Error('Aucun point trouvé dans le fichier GPX');
+    return pts.map(pt => ({
+      lat: parseFloat(pt.getAttribute('lat')),
+      lon: parseFloat(pt.getAttribute('lon')),
+      ele: parseFloat(pt.querySelector('ele')?.textContent ?? 0)
+    }));
+  }
+
+  function smoothEle(points, w = 2) {
+    return points.map((pt, i) => {
+      const s = Math.max(0, i - w), e = Math.min(points.length - 1, i + w);
+      let sum = 0;
+      for (let j = s; j <= e; j++) sum += points[j].ele;
+      return { ...pt, ele: sum / (e - s + 1) };
+    });
+  }
+
+  // P = (Fg + Fr) * v + 0.5 * CdA * rho * v³
+  function solveVelocity(P, totalMass, distM, dplus, Cr) {
+    if (distM <= 0 || dplus < 0) return 0;
+    const grade   = dplus / distM;
+    const cosA    = Math.sqrt(1 - Math.min(grade*grade, 0.9999));
+    const Fg      = totalMass * G * grade;
+    const Fr      = Cr * totalMass * G * cosA;
+    const k1      = Fg + Fr;
+    const k3      = 0.5 * CDA * RHO;
+
+    let lo = 0.01, hi = 25;
+    for (let i = 0; i < 100; i++) {
+      const mid = (lo + hi) / 2;
+      const p = (k1 + k3 * mid * mid) * mid;
+      if (p < P) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  function fmtDur(seconds) {
+    const h  = Math.floor(seconds / 3600);
+    const m  = Math.floor((seconds % 3600) / 60);
+    const s  = Math.round(seconds % 60);
+    return h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+
+  function calculate() {
+    const distKm  = parseFloat(document.getElementById('ps-seg-dist').value);
+    const dplus   = parseFloat(document.getElementById('ps-seg-dplus').value);
+    const wBody   = parseFloat(document.getElementById('ps-w-body').value);
+    const wEquip  = parseFloat(document.getElementById('ps-w-equip').value);
+    const power   = parseFloat(document.getElementById('ps-power').value);
+    const totalM  = wBody + wEquip;
+    const distM   = distKm * 1000;
+
+    const grade = (dplus / distM) * 100;
+    document.getElementById('ps-out-dist').textContent  = distKm.toFixed(1);
+    document.getElementById('ps-out-dplus').textContent = Math.round(dplus);
+    document.getElementById('ps-out-grade').textContent = grade.toFixed(1);
+
+    const v = solveVelocity(power, totalM, distM, dplus, currentCr);
+    if (v <= 0) return;
+
+    const vKmh      = v * 3.6;
+    const durationS = distM / v;
+    const vam       = (dplus / durationS) * 3600;
+    const workKj    = (power * durationS) / 1000;
+    const wPerKg    = power / wBody;
+
+    document.getElementById('ps-out-kj').textContent  = Math.round(workKj).toLocaleString('fr');
+    document.getElementById('ps-out-spd').textContent = vKmh.toFixed(1);
+    document.getElementById('ps-out-vam').textContent = Math.round(vam).toLocaleString('fr');
+    document.getElementById('ps-out-dur').textContent = fmtDur(durationS);
+    document.getElementById('ps-out-wkg').textContent = wPerKg.toFixed(2);
+
+    const gradeRatio = dplus / distM;
+    const cosA       = Math.sqrt(1 - Math.min(gradeRatio*gradeRatio, 0.9999));
+    const eGrav      = totalM * G * dplus / 1000;
+    const eAero      = 0.5 * CDA * RHO * v * v * distM / 1000;
+    const eRoll      = currentCr * totalM * G * cosA * distM / 1000;
+    const eTotal     = eGrav + eAero + eRoll;
+
+    document.getElementById('ps-bar-grav').style.width  = (eGrav/eTotal*100).toFixed(1) + '%';
+    document.getElementById('ps-bar-aero').style.width  = (eAero/eTotal*100).toFixed(1) + '%';
+    document.getElementById('ps-bar-roll').style.width  = (eRoll/eTotal*100).toFixed(1) + '%';
+    document.getElementById('ps-label-grav').textContent = Math.round(eGrav).toLocaleString('fr') + ' kJ';
+    document.getElementById('ps-label-aero').textContent = Math.round(eAero).toLocaleString('fr') + ' kJ';
+    document.getElementById('ps-label-roll').textContent = Math.round(eRoll).toLocaleString('fr') + ' kJ';
+  }
+
+  const sliders = [
+    ['ps-seg-dist',  'ps-seg-dist-out',  v => parseFloat(v).toFixed(1) + ' km'],
+    ['ps-seg-dplus', 'ps-seg-dplus-out', v => Math.round(v) + ' m'],
+    ['ps-w-body',    'ps-w-body-out',    v => v + ' kg'],
+    ['ps-w-equip',   'ps-w-equip-out',   v => parseFloat(v).toFixed(1) + ' kg'],
+    ['ps-power',     'ps-power-out',     v => v + ' W'],
+  ];
+
+  sliders.forEach(([id, outId, fmt]) => {
+    const el = document.getElementById(id);
+    const out = document.getElementById(outId);
+    el.addEventListener('input', () => { out.textContent = fmt(el.value); calculate(); });
+  });
+
+  document.querySelectorAll('#panel-perf .road-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#panel-perf .road-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCr = parseFloat(btn.dataset.cr);
+      calculate();
+    });
+  });
+
+  function handleFile(file) {
+    if (!file || !file.name.endsWith('.gpx')) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const pts = smoothEle(parseGPX(e.target.result));
+        let dist = 0, dplus = 0;
+        for (let i = 1; i < pts.length; i++) {
+          dist += haversine(pts[i-1], pts[i]);
+          const de = pts[i].ele - pts[i-1].ele;
+          if (de > 0) dplus += de;
+        }
+        const distClamped  = Math.min(Math.max(dist, 0.5), 80);
+        const dplusClamped = Math.min(Math.max(dplus, 20), 3000);
+        const distSlider   = document.getElementById('ps-seg-dist');
+        const dplusSlider  = document.getElementById('ps-seg-dplus');
+        distSlider.value   = distClamped.toFixed(1);
+        dplusSlider.value  = Math.round(dplusClamped);
+        document.getElementById('ps-seg-dist-out').textContent  = distClamped.toFixed(1) + ' km';
+        document.getElementById('ps-seg-dplus-out').textContent = Math.round(dplusClamped) + ' m';
+
+        const dz = document.getElementById('ps-dropzone');
+        dz.classList.add('loaded');
+        document.getElementById('ps-upload-title').textContent = file.name;
+        document.getElementById('ps-upload-sub').textContent   = pts.length.toLocaleString('fr') + ' points GPS';
+        calculate();
+      } catch(err) {
+        alert('Erreur de lecture GPX : ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  document.getElementById('ps-gpx-input').addEventListener('change', e => handleFile(e.target.files[0]));
+  const dz = document.getElementById('ps-dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]);
+  });
+
+  calculate();
+})();
+
+// ════════════════════════════════════════════════════════════════════
+// MODULE : Puissance Lim
+// ════════════════════════════════════════════════════════════════════
+(function() {
+  let model = null;
+  let pprChart = null;
+
+  function parseDuration(str) {
+    if (!str || !str.trim()) return null;
+    str = str.trim();
+    if (str.includes(':')) {
+      const parts = str.split(':').map(Number);
+      if (parts.some(isNaN) || parts.some(v => v < 0)) return null;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return null;
+    }
+    const v = parseFloat(str);
+    if (isNaN(v) || v <= 0) return null;
+    return v * 60;
+  }
+
+  function fmtSec(s) {
+    if (!s || isNaN(s) || s === Infinity) return '—';
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = Math.round(s % 60);
+    if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+    return `${m}:${String(sec).padStart(2,'0')}`;
+  }
+
+  function fmtSecChart(s) {
+    if (s < 3600) {
+      const m = Math.floor(s / 60), sec = Math.round(s % 60);
+      return sec > 0 ? `${m}min ${sec}s` : `${m} min`;
+    }
+    const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+    return m > 0 ? `${h}h ${m}min` : `${h}h`;
+  }
+
+  function computeModel(points) {
+    const xs = points.map(p => Math.log(p.T));
+    const ys = points.map(p => Math.log(p.P));
+    const n  = xs.length;
+    const sx  = xs.reduce((a,b) => a+b, 0);
+    const sy  = ys.reduce((a,b) => a+b, 0);
+    const sxy = xs.reduce((acc,x,i) => acc + x*ys[i], 0);
+    const sx2 = xs.reduce((acc,x) => acc + x*x, 0);
+    const slope = (n*sxy - sx*sy) / (n*sx2 - sx*sx);
+    const intercept = (sy - slope*sx) / n;
+    return { E: slope + 1, S: Math.exp(intercept) };
+  }
+
+  function computeR2(points, S, E) {
+    const ys   = points.map(p => Math.log(p.P));
+    const yMean = ys.reduce((a,b) => a+b, 0) / ys.length;
+    const ssTot = ys.reduce((acc,y) => acc + (y-yMean)**2, 0);
+    const ssRes = points.reduce((acc,p) => {
+      const yPred = Math.log(S) + (E-1)*Math.log(p.T);
+      return acc + (Math.log(p.P) - yPred)**2;
+    }, 0);
+    return 1 - ssRes/ssTot;
+  }
+
+  function residualPct(point, S, E) {
+    const predicted = S * Math.pow(point.T, E-1);
+    return (point.P - predicted) / predicted * 100;
+  }
+
+  function powerAtT(T, S, E) { return S * Math.pow(T, E-1); }
+
+  function tte(P, S, E) {
+    if (E >= 1 || P <= 0) return Infinity;
+    return Math.pow(S/P, 1/(1-E));
+  }
+
+  function getProfile(E) {
+    if (E < 0.88) return { label:'Sprinteur',         color:'#EF4444' };
+    if (E < 0.92) return { label:'All-round',          color:'#F97316' };
+    if (E < 0.95) return { label:'Rouleur-grimpeur',   color:'#22C55E' };
+    return         { label:'Ultra-endurance',          color:'#2563EB' };
+  }
+
+  function initChart() {
+    const ctx = document.getElementById('pwr-ppr-chart').getContext('2d');
+    pprChart = new Chart(ctx, {
+      type: 'scatter',
+      data: { datasets: [] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 300 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#111',
+            borderColor: 'rgba(37,99,235,0.3)',
+            borderWidth: 1,
+            titleColor: '#999',
+            bodyColor: '#fff',
+            titleFont: { family: 'Inter', size: 10 },
+            bodyFont: { family: 'Inter', size: 12 },
+            padding: 10,
+            callbacks: {
+              title: items => 'Durée : ' + fmtSecChart(items[0].parsed.x),
+              label: ctx => {
+                if (ctx.datasetIndex === 1) {
+                  const { x: T, y: P } = ctx.parsed;
+                  if (model) {
+                    const res = residualPct({T, P}, model.S, model.E);
+                    const sign = res >= 0 ? '+' : '';
+                    return `Record : ${Math.round(P)} W  (résidu ${sign}${res.toFixed(1)}%)`;
+                  }
+                  return `Record : ${Math.round(P)} W`;
+                }
+                return `Prédit : ${Math.round(ctx.parsed.y)} W`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            type: 'logarithmic',
+            min: 180,
+            max: 21600,
+            afterBuildTicks: axis => {
+              axis.ticks = [180, 300, 600, 1200, 1800, 3600, 7200, 14400, 21600].map(v => ({value: v}));
+            },
+            ticks: {
+              color: '#999',
+              font: { family: 'Inter', size: 10 },
+              maxRotation: 0,
+              callback: v => ({180:'3 min',300:'5 min',600:'10 min',1200:'20 min',1800:'30 min',3600:'1 h',7200:'2 h',14400:'4 h',21600:'6 h'})[v] ?? ''
+            },
+            grid: { color: 'rgba(0,0,0,0.05)' },
+            border: { color: '#E8E8E8' }
+          },
+          y: {
+            ticks: {
+              color: '#999', font: { family: 'Inter', size: 10 },
+              callback: v => v + ' W'
+            },
+            grid: { color: 'rgba(0,0,0,0.05)' },
+            border: { color: '#E8E8E8' }
+          }
+        }
+      }
+    });
+  }
+
+  function updateChart() {
+    if (!model || !pprChart) return;
+    const { S, E, points } = model;
+
+    const logMin = Math.log(180), logMax = Math.log(21600);
+    const curve = [];
+    for (let i = 0; i <= 120; i++) {
+      const T = Math.exp(logMin + (logMax - logMin) * i / 120);
+      curve.push({ x: T, y: powerAtT(T, S, E) });
+    }
+
+    pprChart.data.datasets = [
+      {
+        label: 'Courbe PPR',
+        data: curve,
+        showLine: true,
+        borderColor: '#2563EB',
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: false,
+        tension: 0
+      },
+      {
+        label: 'Records',
+        data: points.map(p => ({ x: p.T, y: p.P })),
+        backgroundColor: '#F97316',
+        borderColor: '#fff',
+        borderWidth: 2.5,
+        pointRadius: 7,
+        pointHoverRadius: 9
+      }
+    ];
+    pprChart.update();
+  }
+
+  function setErr(id, msg) {
+    const el = document.getElementById(id);
+    el.className = 'record-err';
+    el.textContent = msg || '';
+  }
+
+  function setInputState(id, state) {
+    const el = document.getElementById(id);
+    el.classList.remove('inp-ok', 'inp-error');
+    if (state) el.classList.add(state);
+  }
+
+  function clearResults() {
+    document.getElementById('pwr-e-val').textContent        = '—';
+    document.getElementById('pwr-e-profile').style.display  = 'none';
+    document.getElementById('pwr-e-placeholder').style.display = 'flex';
+    document.getElementById('pwr-p60-val').textContent      = '—';
+    document.getElementById('pwr-r2-val').textContent       = '—';
+    document.getElementById('pwr-r2-note').textContent      = '';
+    document.getElementById('pwr-r2-note').className        = 'mc-note';
+    ['pwr-res1','pwr-res2','pwr-res3'].forEach(id => {
+      const el = document.getElementById(id);
+      el.textContent = '—';
+      el.className = 'res-val';
+    });
+    document.getElementById('pwr-global-warn').classList.remove('show');
+    document.getElementById('pwr-chart-wrap').style.display  = 'none';
+    document.getElementById('pwr-chart-empty').style.display = 'flex';
+    model = null;
+    updateCalculatorDisplay();
+  }
+
+  function updateCalculatorDisplay() {
+    const durStr = document.getElementById('pwr-calc-dur').value.trim();
+    const powStr = document.getElementById('pwr-calc-pow').value.trim();
+    const durT   = parseDuration(durStr);
+    const powP   = parseFloat(powStr);
+
+    const aRes = document.getElementById('pwr-calc-a-result');
+    if (model && durT) {
+      const p = powerAtT(durT, model.S, model.E);
+      document.getElementById('pwr-calc-a-val').textContent = Math.round(p);
+      aRes.style.display = 'block';
+    } else {
+      aRes.style.display = 'none';
+    }
+
+    const bRes = document.getElementById('pwr-calc-b-result');
+    if (model && !isNaN(powP) && powP > 0) {
+      const t = tte(powP, model.S, model.E);
+      document.getElementById('pwr-calc-b-val').textContent = t === Infinity ? '∞' : fmtSec(t);
+      bRes.style.display = 'block';
+    } else {
+      bRes.style.display = 'none';
+    }
+
+    const pctCard = document.getElementById('pwr-calc-pct-card');
+    if (model && durT && !isNaN(powP) && powP > 0) {
+      const t   = tte(powP, model.S, model.E);
+      const pct = t === Infinity ? 0 : (durT / t * 100);
+      document.getElementById('pwr-calc-pct-val').textContent = pct.toFixed(1) + ' %';
+      pctCard.style.display = 'block';
+    } else {
+      pctCard.style.display = 'none';
+    }
+  }
+
+  function updateAll() {
+    const p1v = parseFloat(document.getElementById('pwr-p1').value);
+    const p2v = parseFloat(document.getElementById('pwr-p2').value);
+    const p3v = parseFloat(document.getElementById('pwr-p3').value);
+    const t1v = parseDuration(document.getElementById('pwr-t1').value);
+    const t2v = parseDuration(document.getElementById('pwr-t2').value);
+    const t3v = parseDuration(document.getElementById('pwr-t3').value);
+
+    let anyErr = false;
+
+    let e1 = '';
+    if (document.getElementById('pwr-p1').value && isNaN(p1v)) e1 = 'Puissance invalide.';
+    if (document.getElementById('pwr-t1').value && t1v === null) e1 = 'Format durée invalide.';
+    if (t1v !== null && (t1v < 180 || t1v > 420)) e1 = `Durée hors plage (3–7 min). Actuel : ${fmtSec(t1v)}`;
+    setErr('pwr-err1', e1);
+    setInputState('pwr-t1', e1 ? 'inp-error' : (t1v ? 'inp-ok' : ''));
+    setInputState('pwr-p1', (!e1 && p1v > 0) ? 'inp-ok' : (isNaN(p1v) && document.getElementById('pwr-p1').value ? 'inp-error' : ''));
+    if (e1) anyErr = true;
+
+    let e2 = '';
+    if (document.getElementById('pwr-p2').value && isNaN(p2v)) e2 = 'Puissance invalide.';
+    if (document.getElementById('pwr-t2').value && t2v === null) e2 = 'Format durée invalide.';
+    if (t2v !== null && (t2v < 1200 || t2v > 1800)) e2 = `Durée hors plage (20–30 min). Actuel : ${fmtSec(t2v)}`;
+    setErr('pwr-err2', e2);
+    setInputState('pwr-t2', e2 ? 'inp-error' : (t2v ? 'inp-ok' : ''));
+    setInputState('pwr-p2', (!e2 && p2v > 0) ? 'inp-ok' : (isNaN(p2v) && document.getElementById('pwr-p2').value ? 'inp-error' : ''));
+    if (e2) anyErr = true;
+
+    let e3 = '';
+    if (document.getElementById('pwr-p3').value && isNaN(p3v)) e3 = 'Puissance invalide.';
+    if (document.getElementById('pwr-t3').value && t3v === null) e3 = 'Format durée invalide.';
+    if (t3v !== null && t3v < 3600) e3 = `Durée minimale : 60 min. Actuel : ${fmtSec(t3v)}`;
+    setErr('pwr-err3', e3);
+    setInputState('pwr-t3', e3 ? 'inp-error' : (t3v ? 'inp-ok' : ''));
+    setInputState('pwr-p3', (!e3 && p3v > 0) ? 'inp-ok' : (isNaN(p3v) && document.getElementById('pwr-p3').value ? 'inp-error' : ''));
+    if (e3) anyErr = true;
+
+    if (anyErr || !p1v || !p2v || !p3v || !t1v || !t2v || !t3v) {
+      clearResults();
+      return;
+    }
+
+    const monoEl = document.getElementById('pwr-err-mono');
+    if (!(p1v > p2v && p2v > p3v)) {
+      monoEl.textContent = '⚠ La puissance doit décroître avec la durée (P court > P interm. > P long).';
+      clearResults();
+      return;
+    }
+    monoEl.textContent = '';
+
+    const points = [{T: t1v, P: p1v}, {T: t2v, P: p2v}, {T: t3v, P: p3v}];
+    const { E, S } = computeModel(points);
+    const R2       = computeR2(points, S, E);
+    const P60      = powerAtT(3600, S, E);
+    const residuals = points.map(p => residualPct(p, S, E));
+
+    model = { E, S, R2, residuals, points };
+
+    document.getElementById('pwr-e-val').textContent = E.toFixed(4);
+    document.getElementById('pwr-e-placeholder').style.display = 'none';
+    const prof = getProfile(E);
+    const profEl = document.getElementById('pwr-e-profile');
+    profEl.style.display = 'inline-flex';
+    document.getElementById('pwr-e-dot').style.background   = prof.color;
+    document.getElementById('pwr-e-profile-label').textContent = prof.label;
+
+    document.getElementById('pwr-p60-val').textContent = Math.round(P60);
+
+    const r2El    = document.getElementById('pwr-r2-val');
+    const r2Note  = document.getElementById('pwr-r2-note');
+    r2El.textContent = R2.toFixed(4);
+    if (R2 >= 0.999) {
+      r2Note.textContent = 'Excellent';
+      r2Note.className   = 'mc-note good';
+      document.getElementById('pwr-global-warn').classList.remove('show');
+    } else if (R2 >= 0.99) {
+      r2Note.textContent = 'Bon';
+      r2Note.className   = 'mc-note warn';
+      document.getElementById('pwr-global-warn').classList.remove('show');
+    } else {
+      r2Note.textContent = 'Faible ⚠';
+      r2Note.className   = 'mc-note bad';
+      document.getElementById('pwr-global-warn').classList.add('show');
+    }
+
+    ['pwr-res1','pwr-res2','pwr-res3'].forEach((id, i) => {
+      const el  = document.getElementById(id);
+      const res = residuals[i];
+      const sign = res >= 0 ? '+' : '';
+      const abs  = Math.abs(res);
+      el.textContent = `${sign}${res.toFixed(1)}%`;
+      if (abs <= 5) {
+        el.className = 'res-val good';
+        el.textContent += ' ✓';
+      } else {
+        el.className = 'res-val warn';
+        el.textContent += ' ⚠';
+      }
+    });
+
+    document.getElementById('pwr-chart-empty').style.display = 'none';
+    document.getElementById('pwr-chart-wrap').style.display  = 'block';
+    if (!pprChart) initChart();
+    updateChart();
+
+    updateCalculatorDisplay();
+  }
+
+  ['pwr-p1','pwr-t1','pwr-p2','pwr-t2','pwr-p3','pwr-t3'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updateAll)
+  );
+
+  ['pwr-calc-dur','pwr-calc-pow'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updateCalculatorDisplay)
+  );
+})();
+</script>
+</body>
+</html>
