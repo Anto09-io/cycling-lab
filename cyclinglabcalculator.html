@@ -1427,31 +1427,17 @@
     return         { label: 'Ultra-endurance',         color: '#2563EB' };
   }
 
-  // ── Solve a single phase at PPR-max for its duration (fixed-point) ─
-  // For dist d on grade dEle, find t such that t = d / v(P(t)) with P(t) = PPR.
-  function solvePhasePPR(distM, dEle, mass, model) {
-    if (distM <= 0) return { t: 0, P: 0, v: 0 };
-    let t = 1800;  // initial guess: 30 min
-    for (let i = 0; i < 80; i++) {
-      const P = powerAtT(t, model.S, model.E);
-      const v = solveVelocity(P, mass, distM, dEle, CR);
-      if (v <= 0) return { t: 0, P: 0, v: 0 };
-      const t_new = distM / v;
-      if (Math.abs(t_new - t) < 0.3) { t = t_new; break; }
-      t = 0.6 * t_new + 0.4 * t;  // light damping
-    }
-    const P = powerAtT(t, model.S, model.E);
-    const v = solveVelocity(P, mass, distM, dEle, CR);
-    return { t, P, v };
-  }
-
   // ── Best chrono ─────────────────────────────────────────────────
-  // Per-phase PPR-max baseline, then ratio modulates the climb/flat split.
-  // Descent : P = 0 (rider coasts). Ratio = P_up / P_flat applied geometrically:
-  //   P_up   = baseline_up   × √ratio
-  //   P_flat = baseline_flat / √ratio
-  // ratio = 1 → each phase at its own PPR-max (naturally optimal, no W' overshoot)
-  // ratio > 1 → push harder on climbs, ease on flats (uses anaerobic capacity)
+  // Modèle : budget de travail global = PPR(T) × T = S × T^E (fixé par la PPR
+  // du cycliste pour la durée totale T). Le slider ratio = P_up/P_flat
+  // distribue ce budget entre montée et plat. Descente : P = 0 (terminale).
+  //
+  // Conséquence : la puissance moyenne globale = PPR(T), constante quand on
+  // bouge le ratio (à une variation près due à T qui change un peu).
+  //
+  // Double bisection :
+  //   - Outer : trouve T tel que T = t_up + t_flat + t_down
+  //   - Inner : trouve P_flat tel que P_up·t_up + P_flat·t_flat = S·T^E
   function bestChrono(stats, mass, model, ratio, vDownMaxKmh) {
     const distUp_m   = stats.distUp   * 1000;
     const distFlat_m = stats.distFlat * 1000;
@@ -1468,33 +1454,49 @@
       t_down = distDown_m / v_down;
     }
 
-    // Baseline: each pedaling phase at its own PPR
-    const climb = solvePhasePPR(distUp_m,   dPlusUp, mass, model);
-    const flat  = solvePhasePPR(distFlat_m, 0,       mass, model);
+    // Inner : bisection on P_flat → enforces work conservation
+    function innerSolve(W_budget) {
+      function compute(P_flat) {
+        const P_up = ratio * P_flat;
+        const v_up   = distUp_m   > 0 ? solveVelocity(P_up,   mass, distUp_m,   dPlusUp, CR) : 0;
+        const v_flat = distFlat_m > 0 ? solveVelocity(P_flat, mass, distFlat_m, 0,       CR) : 0;
+        const t_up   = v_up   > 0 ? distUp_m   / v_up   : 0;
+        const t_flat = v_flat > 0 ? distFlat_m / v_flat : 0;
+        const work = P_up * t_up + P_flat * t_flat;
+        return { P_flat, P_up, v_up, v_flat, t_up, t_flat, work };
+      }
+      let lo = 5, hi = 1500;
+      for (let i = 0; i < 50; i++) {
+        const mid = (lo + hi) / 2;
+        if (compute(mid).work < W_budget) lo = mid; else hi = mid;
+      }
+      return compute((lo + hi) / 2);
+    }
 
-    // Apply ratio modulation: shift power between climb and flat
-    const sq = Math.sqrt(ratio);
-    let P_up   = climb.P * sq;
-    let P_flat = flat.P  / sq;
+    // Outer : bisection on T → enforces total-time consistency
+    let T_lo = 60, T_hi = 200000;
+    let inner = null, T = 0;
+    for (let i = 0; i < 60; i++) {
+      T = (T_lo + T_hi) / 2;
+      const W_budget = model.S * Math.pow(T, model.E);  // = PPR(T) × T = S × T^E
+      inner = innerSolve(W_budget);
+      const T_actual = inner.t_up + inner.t_flat + t_down;
+      if (T_actual > T) T_lo = T; else T_hi = T;
+      if (Math.abs(T_actual - T) < 1) { T = T_actual; break; }
+    }
 
-    // Recompute velocities/times with modulated powers
-    let v_up   = distUp_m   > 0 ? solveVelocity(P_up,   mass, distUp_m,   dPlusUp, CR) : 0;
-    let v_flat = distFlat_m > 0 ? solveVelocity(P_flat, mass, distFlat_m, 0,       CR) : 0;
-    let t_up   = v_up   > 0 ? distUp_m   / v_up   : 0;
-    let t_flat = v_flat > 0 ? distFlat_m / v_flat : 0;
+    const P_up   = distUp_m   === 0 ? 0 : inner.P_up;
+    const P_flat = distFlat_m === 0 ? 0 : inner.P_flat;
 
-    if (distUp_m   === 0) P_up   = 0;
-    if (distFlat_m === 0) P_flat = 0;
-
-    const T = t_up + t_flat + t_down;
-    const W_mech = P_up * t_up + P_flat * t_flat;  // descent contributes 0
-    const P_avg  = T > 0 ? W_mech / T : 0;
+    // Puissance moyenne globale = PPR pour la durée T (record).
+    const P_avg  = powerAtT(T, model.S, model.E);
+    const W_mech = P_avg * T;  // = S × T^E
 
     return {
       T, P_avg, W_mech,
       P_up, P_flat, P_down: 0,
-      v_up, v_flat, v_down,
-      t_up, t_flat, t_down,
+      v_up: inner.v_up, v_flat: inner.v_flat, v_down,
+      t_up: inner.t_up, t_flat: inner.t_flat, t_down,
       mass
     };
   }
